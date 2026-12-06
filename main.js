@@ -9,7 +9,7 @@ ctx.imageSmoothingEnabled = false;
 
 // splash art reused as the title-screen backdrop (also precached by sw.js)
 const SPLASH = new Image();
-SPLASH.src = 'og-image.jpeg?v=20261206f';
+SPLASH.src = 'title-screen.jpeg?v=20261206g';
 
 /* ---------- scaling ---------- */
 let SCALE = 2;
@@ -1532,7 +1532,11 @@ function renderTitle() {
   // Splash art as the title backdrop. The 1200x630 splash is cropped to a
   // 741x630 window centred on the logo so it fills the 320x272 canvas.
   if (SPLASH.complete && SPLASH.naturalWidth) {
-    ctx.drawImage(SPLASH, 370, 0, 741, 630, 0, 0, VW, VH + HUD);
+    // cover-fit the title art: scale to fill the viewport, centre-crop the excess
+    const sw = SPLASH.naturalWidth, sh = SPLASH.naturalHeight, th = VH + HUD;
+    const s = Math.max(VW / sw, th / sh);
+    const cw = VW / s, ch = th / s;
+    ctx.drawImage(SPLASH, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, VW, th);
   }
   const cx = VW / 2;
   // scrim so the menu stays readable over the artwork

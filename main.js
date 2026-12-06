@@ -7,6 +7,10 @@ const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
+// splash art reused as the title-screen backdrop (also precached by sw.js)
+const SPLASH = new Image();
+SPLASH.src = 'og-image.jpeg?v=20261206e';
+
 /* ---------- scaling ---------- */
 let SCALE = 2;
 function fit() {
@@ -1464,35 +1468,15 @@ function renderMap() {
 function renderTitle() {
   ctx.fillStyle = '#0a0e1a';
   ctx.fillRect(0, 0, VW, VH + HUD);
-  // decorative skyline strip
-  const g = ctx.createLinearGradient(0, 0, 0, VH + HUD);
-  g.addColorStop(0, '#0a0e1a');
-  g.addColorStop(1, '#1a2440');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, VW, VH + HUD);
-  ctx.fillStyle = '#05070f';
-  for (let i = 0; i < 16; i++) {
-    const bx = i * 21, bh = 20 + ((i * 37) % 46);
-    ctx.fillRect(bx, VH + HUD - bh, 18, bh);
-  }
-  ctx.fillStyle = '#ffd23e';
-  for (let i = 0; i < 16; i++) {
-    const bx = i * 21, bh = 20 + ((i * 37) % 46);
-    for (let wy = 0; wy < bh - 6; wy += 7) {
-      if (((i * 13 + wy * 7) % 5) < 2) ctx.fillRect(bx + 4 + (wy % 3) * 4, VH + HUD - bh + 4 + wy, 2, 3);
-    }
+  // Splash art as the title backdrop. The 1200x630 splash is cropped to a
+  // 741x630 window centred on the logo so it fills the 320x272 canvas.
+  if (SPLASH.complete && SPLASH.naturalWidth) {
+    ctx.drawImage(SPLASH, 370, 0, 741, 630, 0, 0, VW, VH + HUD);
   }
   const cx = VW / 2;
-  text('THE LEGEND OF', cx, 58, '#fff', 8, 'center');
-  ctx.textAlign = 'center';
-  ctx.font = '24px "Press Start 2P", monospace';
-  ctx.fillStyle = '#8a5a2b';
-  ctx.fillText('NOHO', cx + 2, 98);
-  ctx.fillStyle = '#ffd23e';
-  ctx.fillText('NOHO', cx, 96);
-  ctx.textAlign = 'left';
-  ctx.font = '8px "Press Start 2P", monospace';
-  text('a downtown adventure', cx, 116, '#9ad1ff', 8, 'center');
+  // scrim so the menu stays readable over the artwork
+  ctx.fillStyle = 'rgba(5,7,15,0.55)';
+  ctx.fillRect(0, 128, VW, 88);
   const opts = G.hasSave ? ['NEW GAME', 'CONTINUE'] : ['NEW GAME'];
   for (let i = 0; i < opts.length; i++) {
     const yy = 150 + i * 16;
@@ -1500,10 +1484,11 @@ function renderTitle() {
     text(opts[i], cx - 40, yy, i === G.menuSel ? '#fff' : '#889', 8);
   }
   if ((G.tick * 2 | 0) % 2 === 0) text('PRESS START', cx, 196, '#fff', 8, 'center');
+  // smaller instructions band
   ctx.fillStyle = 'rgba(5,7,15,0.82)';
-  ctx.fillRect(0, VH + HUD - 26, VW, 26);
-  text('MOVE: ARROWS/DPAD  SWORD: X/A', cx, VH + HUD - 16, '#9ab', 8, 'center');
-  text('BOOM: Z/B  MAP: SELECT  PAUSE: START', cx, VH + HUD - 5, '#9ab', 8, 'center');
+  ctx.fillRect(0, VH + HUD - 22, VW, 22);
+  text('MOVE: ARROWS/DPAD  SWORD: X/A', cx, VH + HUD - 14, '#9ab', 6, 'center');
+  text('BOOM: Z/B  MAP: SELECT  PAUSE: START', cx, VH + HUD - 4, '#9ab', 6, 'center');
 }
 
 /* ---------- bindings ---------- */

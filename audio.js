@@ -95,6 +95,7 @@
     heal: () => { const t = ctx ? ctx.currentTime : 0; [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, 0.1, 'square', 0.14, t + i * 0.06)); },
     warp: () => tone(400, 0.4, 'triangle', 0.2, 0, null, 1600),
     text: () => tone(1200, 0.02, 'square', 0.05),
+    bump: () => tone(150, 0.09, 'square', 0.22, 0, null, 70),
   };
   A.sfx = function (name) {
     if (!enabled || !ensure() || !SFX[name]) return;

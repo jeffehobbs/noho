@@ -9,7 +9,7 @@ ctx.imageSmoothingEnabled = false;
 
 // splash art reused as the title-screen backdrop (also precached by sw.js)
 const SPLASH = new Image();
-SPLASH.src = 'og-image.jpeg?v=20261206e';
+SPLASH.src = 'og-image.jpeg?v=20261206f';
 
 /* ---------- scaling ---------- */
 let SCALE = 2;
@@ -55,16 +55,38 @@ function copyGrid(g) { return g.map(r => r.slice()); }
 function buildOverworld() {
   for (let i = 0; i < OVERWORLD.length; i++) {
     const sx = i % 6, sy = (i / 6) | 0;
-    const c = document.createElement('canvas'); c.width = VW; c.height = VH;
-    const g = c.getContext('2d');
     const tiles = copyGrid(parseScreen(OVERWORLD[i]).tiles);
     for (const b of save.bushes) {           // restore cut bushes
       const p = b.split(',');
       if (+p[0] === sx && +p[1] === sy) tiles[+p[3]][+p[2]] = T.GRASS;
     }
     OW_GRIDS[screenKey(sx, sy)] = tiles;
-    paintGrid(g, tiles, null);
+  }
+  stampCityLimits();
+  for (let i = 0; i < OVERWORLD.length; i++) {
+    const sx = i % 6, sy = (i / 6) | 0;
+    const c = document.createElement('canvas'); c.width = VW; c.height = VH;
+    paintGrid(c.getContext('2d'), OW_GRIDS[screenKey(sx, sy)], null);
     OW_CANVAS[screenKey(sx, sy)] = c;
+  }
+}
+// Perimeter screens get a tree line on their off-map edges so it is
+// obvious there is no town beyond them. Edges that connect to a
+// neighbouring screen are left untouched, so routes stay open.
+function stampCityLimits() {
+  for (let sy = 0; sy < 5; sy++) {
+    for (let sx = 0; sx < 6; sx++) {
+      const top = sy === 0, bot = sy === 4, lef = sx === 0, rig = sx === 5;
+      if (!top && !bot && !lef && !rig) continue;
+      const tiles = OW_GRIDS[screenKey(sx, sy)];
+      for (let ty = 0; ty < 13; ty++) {
+        for (let tx = 0; tx < 20; tx++) {
+          const edge = (top && ty === 0) || (bot && ty === 12) ||
+            (lef && tx === 0) || (rig && tx === 19);
+          if (edge && !ENT.SOLID.has(tiles[ty][tx])) tiles[ty][tx] = T.TREE;
+        }
+      }
+    }
   }
 }
 function paintGrid(g, tiles, theme) {
@@ -125,6 +147,7 @@ const G = {
   bossBar: 0,
   mapOpen: false,         // big-map overlay (freezes play)
   controlsOpen: false,    // controls panel inside pause
+  limitT: 0,              // cooldown for the city-limits bump message
 };
 window.G = G; // debug
 
@@ -382,8 +405,13 @@ const CITY_LINKS = { foyer: { right: 'arena' }, arena: { left: 'foyer' } }; // f
 const EXIT_EDGE = { A: 'down', foyer: 'left' };
 
 /* ---------- slides ---------- */
-function startSlide(dir, toCanvas, cb) {
-  G.slide = { dir, from: curCanvas(), to: toCanvas, t: 0, dur: 0.26, cb };
+function startSlide(dir, toCanvas, cb, p1) {
+  // p0/p1 are the player's exit and entry spots; the renderer lerps
+  // between them in view space so the sprite tracks the panning world.
+  G.slide = {
+    dir, from: curCanvas(), to: toCanvas, t: 0, dur: 0.26, cb,
+    p0: { x: G.p.x, y: G.p.y }, p1,
+  };
 }
 function updateSlide(dt) {
   G.slide.t += dt;
@@ -598,32 +626,40 @@ function roomLink(dir) {
   const L = links[save.room];
   return (L && L[dir]) || null;
 }
-// after a slide completes, place the player just inside the opposite edge
-function placeAtEdge(dir) {
+// just-inside-the-opposite-edge spot for a slide in direction `dir`
+// onto `tiles`, using the player's current cross-axis position
+function placeAtEdgeSpot(dir, tiles) {
   const p = G.p;
-  const tiles = curTiles();
   let tx = p.x + 6, ty = p.y + 6;
   if (dir === 'up') ty = VH - 14;
   else if (dir === 'down') ty = 14;
   else if (dir === 'left') tx = VW - 14;
   else tx = 14;
-  const spot = findSpot(tiles, tx, ty);
-  p.x = spot.x; p.y = spot.y;
-  p.noExitT = 0.35;
+  return findSpot(tiles, tx, ty);
+}
+// after a slide completes, place the player just inside the opposite edge
+function placeAtEdge(dir) {
+  const spot = placeAtEdgeSpot(dir, curTiles());
+  G.p.x = spot.x; G.p.y = spot.y;
+  G.p.noExitT = 0.35;
 }
 
 function slideToScreen(nb, dir) {
+  const spot = placeAtEdgeSpot(dir, nb.tiles);
   startSlide(dir, nb.canvas, function () {
     enterScreen(nb.sx, nb.sy);
-    placeAtEdge(dir);
-  });
+    G.p.x = spot.x; G.p.y = spot.y;
+    G.p.noExitT = 0.35;
+  }, spot);
 }
 function slideToRoom(room, dir) {
   const dun = save.dun;
+  const spot = placeAtEdgeSpot(dir, ROOM_GRIDS[dun][room]);
   startSlide(dir, ROOM_CANVAS[dun][room], function () {
     enterRoom(dun, room, dir);
-    placeAtEdge(dir);
-  });
+    G.p.x = spot.x; G.p.y = spot.y;
+    G.p.noExitT = 0.35;
+  }, spot);
 }
 function exitDungeon() {
   const dun = save.dun;
@@ -631,13 +667,13 @@ function exitDungeon() {
   for (const dd of DOORS) if (dd.dungeon === dun) { d = dd; break; }
   AUDIO.sfx('warp');
   if (!d) { enterScreen(START.sx, START.sy); return; }
+  const tiles = OW_GRIDS[screenKey(d.sx, d.sy)];
+  const spot = findSpot(tiles, (d.x + d.w / 2) * 16, (d.y + d.h) * 16 + 16);
   startSlide('down', OW_CANVAS[screenKey(d.sx, d.sy)], function () {
     enterScreen(d.sx, d.sy);
-    const tiles = OW_GRIDS[screenKey(d.sx, d.sy)];
-    const spot = findSpot(tiles, (d.x + d.w / 2) * 16, (d.y + d.h) * 16 + 16);
     G.p.x = spot.x; G.p.y = spot.y;
     G.p.noExitT = 0.5;
-  });
+  }, spot);
 }
 
 function updatePlay(dt) {
@@ -842,6 +878,19 @@ function updatePlay(dt) {
   const pcx = p.x + 6, pcy = p.y + 6;
   if (p.noExitT > 0) return;
   if (save.map === 'ow') {
+    // pushing against an off-map edge: remind the player where the
+    // town ends (throttled so a held key doesn't spam the message)
+    if (G.limitT > 0) G.limitT -= dt;
+    const pushing =
+      (INPUT.left && save.sx === 0 && p.x <= 20) ||
+      (INPUT.right && save.sx === 5 && p.x >= VW - 30) ||
+      (INPUT.up && save.sy === 0 && p.y <= 20) ||
+      (INPUT.down && save.sy === 4 && p.y >= VH - 30);
+    if (pushing && G.limitT <= 0) {
+      showMsg('THE CITY LIMITS END HERE', 1.8);
+      G.limitT = 2.6;
+      AUDIO.sfx('bump');
+    }
     let dir = null;
     if (pcy <= 6) dir = 'up';
     else if (pcy >= VH - 6) dir = 'down';
@@ -1097,7 +1146,16 @@ function render() {
     const o = slideOffset(G.slide.dir, e);
     if (G.slide.from) ctx.drawImage(G.slide.from, o.fx, o.fy + HUD);
     if (G.slide.to) ctx.drawImage(G.slide.to, o.tx, o.ty + HUD);
-    if (G.p) drawPlayer(G.p.x + o.fx, G.p.y + o.fy + HUD);
+    if (G.p) {
+      // lerp the sprite in view space from the exit spot to the entry
+      // spot so it never lags off-screen or pops when the slide ends
+      let px = G.p.x + o.fx, py = G.p.y + o.fy + HUD;
+      if (G.slide.p0 && G.slide.p1) {
+        px = G.slide.p0.x + (G.slide.p1.x - G.slide.p0.x) * e;
+        py = G.slide.p0.y + (G.slide.p1.y - G.slide.p0.y) * e + HUD;
+      }
+      drawPlayer(px, py, o.fx, o.fy);
+    }
   } else {
     const c = curCanvas();
     if (c) ctx.drawImage(c, 0, HUD);
@@ -1110,9 +1168,10 @@ function render() {
   renderOverlays();
 }
 
-function drawPlayer(px, py) {
+function drawPlayer(px, py, ox, oy) {
   const p = G.p;
   if (!p || p.dead) return;
+  ox = ox || 0; oy = oy || 0;
   if (p.invT > 0 && ((G.tick * 12) | 0) % 2 === 0) return;  // i-frame blink
   if (p.atkT > 0) {
     // sword (drawn under the player)
@@ -1129,7 +1188,9 @@ function drawPlayer(px, py) {
   if (p.boomer) {
     const bm = p.boomer;
     ctx.save();
-    ctx.translate(bm.x + 4, bm.y + 4);
+    // world coords: add the HUD offset, plus the slide pan so the
+    // boomerang stays glued to the screen it was thrown on
+    ctx.translate(bm.x + 4 + ox, bm.y + 4 + oy + HUD);
     ctx.rotate(bm.spin);
     ctx.drawImage(SPR.proj('boomerang'), -8, -8);
     ctx.restore();

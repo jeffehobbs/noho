@@ -1,0 +1,107 @@
+/* The Legend of Noho — shell styles */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  background: #05070f;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: "Press Start 2P", monospace;
+}
+
+#wrap {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+#game {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+  box-shadow: 0 0 0 4px #1a2440, 0 0 40px rgba(255, 210, 62, 0.12);
+}
+
+/* ---- touch controls (shown on touch devices only) ---- */
+#touch {
+  display: none;
+  width: 100%;
+  max-width: 480px;
+  padding: 6px 14px calc(10px + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  #touch { display: flex; }
+}
+
+#dpad {
+  position: relative;
+  width: 132px;
+  height: 132px;
+}
+
+.dk {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #2a3a5c;
+  border-radius: 8px;
+  background: #141d33;
+  color: #ffd23e;
+  font-size: 14px;
+  line-height: 1;
+}
+.dk.up    { left: 44px; top: 0; }
+.dk.down  { left: 44px; top: 88px; }
+.dk.left  { left: 0;    top: 44px; }
+.dk.right { left: 88px; top: 44px; }
+.dk.up::after    { content: "\25B2"; }
+.dk.left::after  { content: "\25C0"; }
+.dk.right::after { content: "\25B6"; }
+.dk.down::after  { content: "\25BC"; }
+.dk.held { background: #2a3a5c; }
+
+#btns {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ab {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid #5c3a1a;
+  background: #8a5a2b;
+  color: #fff8d0;
+  font-family: "Press Start 2P", monospace;
+  font-size: 16px;
+}
+.ab.held { background: #c98a3c; }
+
+#btn-a { align-self: flex-end; }
+
+#sysbtns {
+  display: flex;
+  gap: 8px;
+}
+#sysbtns button {
+  border: 2px solid #2a3a5c;
+  border-radius: 10px;
+  background: #141d33;
+  color: #9ad1ff;
+  font-family: "Press Start 2P", monospace;
+  font-size: 7px;
+  padding: 6px 8px;
+}
+#sysbtns button.held { background: #2a3a5c; }

@@ -32,8 +32,8 @@ It's a PWA: install it to your home screen and it works fully offline.
 | Move | Arrow keys | D-pad |
 | Sword / interact / confirm | **X** or **Space** | **A** |
 | Boomerang | **Z** | **B** |
-| Map (whole town + your location) | **M**, or pause → MAP | **MAP** button, or START → MAP |
-| Pause / start | **Enter** | **START** |
+| Map (whole town + your location) | **M**, **S**, or pause → MAP | **SELECT** (toggles) |
+| Pause / start | **Enter** | **START** (toggles) |
 | Resume / back / close map | **S** or **Esc** | **SELECT** or **A** |
 
 The pause menu also has a **CONTROLS** entry listing every button.

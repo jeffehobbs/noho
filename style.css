@@ -45,14 +45,14 @@ html, body {
 
 #dpad {
   position: relative;
-  width: 132px;
-  height: 132px;
+  width: 120px;
+  height: 120px;
 }
 
 .dk {
   position: absolute;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 2px solid #2a3a5c;
   border-radius: 8px;
   background: #141d33;
@@ -60,26 +60,27 @@ html, body {
   font-size: 14px;
   line-height: 1;
 }
-.dk.up    { left: 44px; top: 0; }
-.dk.down  { left: 44px; top: 88px; }
-.dk.left  { left: 0;    top: 44px; }
-.dk.right { left: 88px; top: 44px; }
+.dk.up    { left: 40px; top: 0; }
+.dk.down  { left: 40px; top: 80px; }
+.dk.left  { left: 0;    top: 40px; }
+.dk.right { left: 80px; top: 40px; }
 .dk.up::after    { content: "\25B2"; }
 .dk.left::after  { content: "\25C0"; }
 .dk.right::after { content: "\25B6"; }
 .dk.down::after  { content: "\25BC"; }
 .dk.held { background: #2a3a5c; }
 
+/* NES face: B left, A right, sloped down toward A */
 #btns {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: flex-end;
   gap: 8px;
 }
 
 .ab {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: 2px solid #5c3a1a;
   background: #8a5a2b;
@@ -89,11 +90,12 @@ html, body {
 }
 .ab.held { background: #c98a3c; }
 
-#btn-a { align-self: flex-end; }
+#btn-b { margin-bottom: 10px; }
 
 #sysbtns {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  align-self: center;
 }
 #sysbtns button {
   border: 2px solid #2a3a5c;
@@ -101,7 +103,7 @@ html, body {
   background: #141d33;
   color: #9ad1ff;
   font-family: "Press Start 2P", monospace;
-  font-size: 7px;
-  padding: 6px 8px;
+  font-size: 6px;
+  padding: 5px 6px;
 }
 #sysbtns button.held { background: #2a3a5c; }

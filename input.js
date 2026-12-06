@@ -85,7 +85,6 @@
     holdify(btnB, 'b');
     holdify(btnStart, 'start');
     holdify(root.querySelector('#btn-select'), 'select');
-    holdify(root.querySelector('#btn-map'), 'map');
 
     // d-pad: support sliding between directions
     if (dpad) {

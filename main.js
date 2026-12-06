@@ -336,10 +336,14 @@ AUDIO.setEnabled(save.sound);
 AUDIO.setMusic(save.music);
 
 let last = 0;
+let lastState = G.state;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
   last = ts;
   update(dt);
+  // On any state change, drop button edges left over from the old state so
+  // e.g. a SELECT tapped on the title can't pop the map open a frame later.
+  if (G.state !== lastState) { lastState = G.state; INPUT.clearPressed(); }
   render();
   requestAnimationFrame(frame);
 }
@@ -648,6 +652,7 @@ function updatePlay(dt) {
     return;
   }
   if (INPUT.consume('map')) { G.mapOpen = true; AUDIO.sfx('confirm'); return; }
+  if (INPUT.consume('select')) { G.mapOpen = true; AUDIO.sfx('confirm'); return; }
 
   if (INPUT.consume('start')) { G.state = 'pause'; G.pauseSel = 0; AUDIO.sfx('confirm'); return; }
 
@@ -949,10 +954,12 @@ function updatePause(dt) {
     }
     return;
   }
+  // START toggles pause; SELECT backs out to play
+  if (INPUT.consume('start')) { G.state = 'play'; AUDIO.sfx('confirm'); return; }
   if (INPUT.consume('select')) { G.state = 'play'; return; }
   if (INPUT.consume('up')) { G.pauseSel = (G.pauseSel + 5) % 6; AUDIO.sfx('select'); }
   if (INPUT.consume('down')) { G.pauseSel = (G.pauseSel + 1) % 6; AUDIO.sfx('select'); }
-  if (INPUT.consume('a') || INPUT.consume('start')) {
+  if (INPUT.consume('a')) {
     if (G.pauseSel === 0) {
       G.state = 'play';
     } else if (G.pauseSel === 1) {
@@ -1333,9 +1340,9 @@ function renderPause() {
       'MOVE: ARROWS OR DPAD',
       'SWORD: X, SPACE, OR A',
       'BOOMERANG: Z OR B',
-      'MAP: M KEY OR MAP BUTTON',
-      'PAUSE: ENTER OR START',
-      'BACK: S, ESC, OR SELECT',
+      'MAP: SELECT TOGGLES',
+      'PAUSE: START TOGGLES',
+      'BACK: SELECT OR A',
     ];
     for (let i = 0; i < rows.length; i++) {
       text(rows[i], x + 18, y + 40 + i * 14, '#ccd', 8);
@@ -1495,8 +1502,8 @@ function renderTitle() {
   if ((G.tick * 2 | 0) % 2 === 0) text('PRESS START', cx, 196, '#fff', 8, 'center');
   ctx.fillStyle = 'rgba(5,7,15,0.82)';
   ctx.fillRect(0, VH + HUD - 26, VW, 26);
-  text('MOVE: ARROWS OR DPAD   SWORD: X OR A', cx, VH + HUD - 16, '#9ab', 8, 'center');
-  text('BOOMERANG: Z OR B   MAP: M OR MAP BTN', cx, VH + HUD - 5, '#9ab', 8, 'center');
+  text('MOVE: ARROWS/DPAD  SWORD: X/A', cx, VH + HUD - 16, '#9ab', 8, 'center');
+  text('BOOM: Z/B  MAP: SELECT  PAUSE: START', cx, VH + HUD - 5, '#9ab', 8, 'center');
 }
 
 /* ---------- bindings ---------- */

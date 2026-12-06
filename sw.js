@@ -14,25 +14,25 @@
  */
 'use strict';
 
-const CACHE_NAME = 'noho-shell-20261206a';
+const CACHE_NAME = 'noho-shell-20261206b';
 
 const SHELL = [
   './',
   './index.html',
-  './style.css?v=20261206a',
-  './tiles.js?v=20261206a',
-  './sprites.js?v=20261206a',
-  './world.js?v=20261206a',
-  './entities.js?v=20261206a',
-  './audio.js?v=20261206a',
-  './input.js?v=20261206a',
-  './main.js?v=20261206a',
-  './manifest.webmanifest?v=20261206a',
-  './icon-192.png?v=20261206a',
-  './icon-512.png?v=20261206a',
-  './icon-maskable-512.png?v=20261206a',
-  './apple-touch-icon.png?v=20261206a',
-  './favicon.png?v=20261206a'
+  './style.css?v=20261206b',
+  './tiles.js?v=20261206b',
+  './sprites.js?v=20261206b',
+  './world.js?v=20261206b',
+  './entities.js?v=20261206b',
+  './audio.js?v=20261206b',
+  './input.js?v=20261206b',
+  './main.js?v=20261206b',
+  './manifest.webmanifest?v=20261206b',
+  './icon-192.png?v=20261206b',
+  './icon-512.png?v=20261206b',
+  './icon-maskable-512.png?v=20261206b',
+  './apple-touch-icon.png?v=20261206b',
+  './favicon.png?v=20261206b'
 ];
 
 const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap';

@@ -38,8 +38,9 @@ It's a PWA: install it to your home screen and it works fully offline.
 
 The pause menu also has a **CONTROLS** entry listing every button.
 
-Death is not game over: you wake up back at the start of town with full
-hearts and everything you've found.
+Death is not game over: you wake up with full hearts and everything
+you've found — at the start of town, or at the dungeon entrance if you
+fell inside one.
 
 ## Development
 

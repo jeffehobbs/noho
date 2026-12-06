@@ -910,10 +910,20 @@ function updateDead(dt) {
   if (G.deadT > 1.6) {
     const p = G.p;
     p.hp = p.maxHp; p.dead = false; p.invT = 1.5; p.knock = null;
-    enterScreen(START.sx, START.sy);
-    const tiles = OW_GRIDS[screenKey(START.sx, START.sy)];
-    const spot = findSpot(tiles, START.x * 16, START.y * 16);
-    p.x = spot.x; p.y = spot.y;
+    if (save.map === 'dun') {
+      // died inside a dungeon: wake at that dungeon's entrance room,
+      // not back outside in town
+      enterDungeon(save.dun);
+      const spot = save.dun === 'cityhall'
+        ? findSpot(ROOM_GRIDS.cityhall.foyer, 34, 90)
+        : findSpot(ROOM_GRIDS[save.dun].A, 154, 168);
+      p.x = spot.x; p.y = spot.y;
+    } else {
+      enterScreen(START.sx, START.sy);
+      const tiles = OW_GRIDS[screenKey(START.sx, START.sy)];
+      const spot = findSpot(tiles, START.x * 16, START.y * 16);
+      p.x = spot.x; p.y = spot.y;
+    }
     p.noExitT = 0.6;
     G.state = 'play';
     writeSave();

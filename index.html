@@ -18,9 +18,9 @@
   <meta name="twitter:title" content="The Legend of Noho">
   <meta name="twitter:description" content="A Zelda-style downtown Northampton adventure. Grab the sword, find the three dungeon keys, and defeat The Chairman.">
   <meta name="twitter:image" content="https://jeffehobbs.github.io/noho/og-image.jpeg">
-  <link rel="manifest" href="manifest.webmanifest?v=20261206c">
-  <link rel="icon" type="image/png" href="favicon.png?v=20261206c">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261206c">
+  <link rel="manifest" href="manifest.webmanifest?v=20261206d">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261206d">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261206d">
   <meta name="theme-color" content="#0a0e1a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -28,22 +28,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261206c">
+  <link rel="stylesheet" href="style.css?v=20261206d">
 </head>
 <body>
   <div id="wrap">
     <canvas id="game" width="320" height="272"></canvas>
 
     <div id="touch">
-      <div id="dpad" aria-label="direction pad">
-        <button class="dk up" data-dir="up" aria-label="up"></button>
-        <button class="dk left" data-dir="left" aria-label="left"></button>
-        <button class="dk right" data-dir="right" aria-label="right"></button>
-        <button class="dk down" data-dir="down" aria-label="down"></button>
-      </div>
-      <div id="sysbtns">
-        <button id="btn-select" aria-label="select: open or close map">SELECT</button>
-        <button id="btn-start" aria-label="start: pause or resume">START</button>
+      <div id="face">
+        <div id="dpad" aria-label="direction pad">
+          <button class="dk up" data-dir="up" aria-label="up"></button>
+          <button class="dk left" data-dir="left" aria-label="left"></button>
+          <button class="dk right" data-dir="right" aria-label="right"></button>
+          <button class="dk down" data-dir="down" aria-label="down"></button>
+        </div>
+        <div id="sysbtns">
+          <button id="btn-select" aria-label="select: open or close map">SELECT</button>
+          <button id="btn-start" aria-label="start: pause or resume">START</button>
+        </div>
       </div>
       <div id="btns">
         <button id="btn-b" class="ab" aria-label="boomerang">B</button>
@@ -52,13 +54,13 @@
     </div>
   </div>
 
-  <script src="tiles.js?v=20261206c"></script>
-  <script src="sprites.js?v=20261206c"></script>
-  <script src="world.js?v=20261206c"></script>
-  <script src="entities.js?v=20261206c"></script>
-  <script src="audio.js?v=20261206c"></script>
-  <script src="input.js?v=20261206c"></script>
-  <script src="main.js?v=20261206c"></script>
+  <script src="tiles.js?v=20261206d"></script>
+  <script src="sprites.js?v=20261206d"></script>
+  <script src="world.js?v=20261206d"></script>
+  <script src="entities.js?v=20261206d"></script>
+  <script src="audio.js?v=20261206d"></script>
+  <script src="input.js?v=20261206d"></script>
+  <script src="main.js?v=20261206d"></script>
   <script>
     // Only register the service worker in production (https). On http
     // localhost the dev loop would otherwise fight the cache-first SW.

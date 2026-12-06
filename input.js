@@ -5,9 +5,9 @@
   const I = {
     // state
     left: false, right: false, up: false, down: false,
-    a: false, b: false, start: false, select: false,
+    a: false, b: false, start: false, select: false, map: false,
     // edge-triggered (consumed by game)
-    pressed: { a: false, b: false, start: false, up: false, down: false, left: false, right: false },
+    pressed: { a: false, b: false, start: false, select: false, map: false, up: false, down: false, left: false, right: false },
   };
 
   // Arrows to move; X / Space = action, Z = boomerang, Enter = start/pause,
@@ -18,6 +18,7 @@
     z: 'b', Z: 'b',
     Enter: 'start',
     s: 'select', S: 'select', Escape: 'select',
+    m: 'map', M: 'map',
   };
 
   const held = {};
@@ -44,7 +45,7 @@
   global.addEventListener('keydown', onKeyDown);
   global.addEventListener('keyup', onKeyUp);
   global.addEventListener('blur', () => {
-    ['left','right','up','down','a','b','start','select'].forEach(k => set(k, false));
+    ['left','right','up','down','a','b','start','select','map'].forEach(k => set(k, false));
   });
 
   I.consume = function (name) {
@@ -84,6 +85,7 @@
     holdify(btnB, 'b');
     holdify(btnStart, 'start');
     holdify(root.querySelector('#btn-select'), 'select');
+    holdify(root.querySelector('#btn-map'), 'map');
 
     // d-pad: support sliding between directions
     if (dpad) {

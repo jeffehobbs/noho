@@ -32,8 +32,11 @@ It's a PWA: install it to your home screen and it works fully offline.
 | Move | Arrow keys | D-pad |
 | Sword / interact / confirm | **X** or **Space** | **A** |
 | Boomerang | **Z** | **B** |
+| Map (whole town + your location) | **M**, or pause → MAP | **MAP** button, or START → MAP |
 | Pause / start | **Enter** | **START** |
-| Resume / back | **S** or **Esc** | **SELECT** |
+| Resume / back / close map | **S** or **Esc** | **SELECT** or **A** |
+
+The pause menu also has a **CONTROLS** entry listing every button.
 
 Death is not game over: you wake up back at the start of town with full
 hearts and everything you've found.

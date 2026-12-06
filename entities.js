@@ -305,20 +305,24 @@
     let mx = 0, my = 0;
 
     if (b.bkind === 'forager') {
-      // charge along an axis, then pause
+      // wind up (telegraphed), then charge along an axis at a fixed,
+      // dodgeable speed, then pause. chargeV* is a UNIT vector — the
+      // mover multiplies by b.speed, so raw values here would teleport.
       if (b.state === 'idle') {
         if (b.stateT <= 0) {
-          b.state = 'charge'; b.stateT = 1.6;
+          b.state = 'wind'; b.stateT = 0.45;
           const ang = Math.atan2(pcy - ecy, pcx - ecx);
           // snap to dominant axis for a chunky charge
           if (Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang))) {
-            b.chargeVx = Math.sign(Math.cos(ang)) * 150; b.chargeVy = 0;
+            b.chargeVx = Math.sign(Math.cos(ang)) || 1; b.chargeVy = 0;
           } else {
-            b.chargeVx = 0; b.chargeVy = Math.sign(Math.sin(ang)) * 150;
+            b.chargeVx = 0; b.chargeVy = Math.sign(Math.sin(ang)) || 1;
           }
         }
+      } else if (b.state === 'wind') {
+        if (b.stateT <= 0) { b.state = 'charge'; b.stateT = 1.1; }
       } else if (b.state === 'charge') {
-        mx = b.chargeVx; my = b.chargeVy;
+        mx = b.chargeVx * 2.2; my = b.chargeVy * 2.2;
         if (b.stateT <= 0) { b.state = 'idle'; b.stateT = 0.9; }
       }
     } else if (b.bkind === 'tenured') {

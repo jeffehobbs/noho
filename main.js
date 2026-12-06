@@ -119,6 +119,8 @@ const G = {
   pauseSel: 0,
   hasSave: false,
   bossBar: 0,
+  mapOpen: false,         // big-map overlay (freezes play)
+  controlsOpen: false,    // controls panel inside pause
 };
 window.G = G; // debug
 
@@ -295,7 +297,18 @@ function findSpot(tiles, px, py) {
 
 /* ---------- messages / dialogue / item-get ---------- */
 function showMsg(text, t) { G.msg = { text, t: t || 2.2 }; }
-function startDialogue(name, lines) { G.dlg = { name, lines, i: 0, char: 0, done: false }; G.state = 'dialogue'; }
+function startDialogue(name, lines) {
+  // Pre-wrap every line and paginate 3 display lines per page so long
+  // NPC text can never overflow the dialogue box.
+  const pages = [];
+  for (const raw of lines) {
+    const ls = wrapToLines(raw, VW - 36);
+    for (let i = 0; i < ls.length; i += 3) pages.push(ls.slice(i, i + 3));
+  }
+  if (!pages.length) pages.push(['...']);
+  G.dlg = { name, pages, i: 0, char: 0, done: false, lastWhole: -1 };
+  G.state = 'dialogue';
+}
 function giveItem(name) {
   G.itemGet = { name, t: 0 };
   G.state = 'itemget';
@@ -373,11 +386,14 @@ function updateSlide(dt) {
   }
 }
 function slideOffset(dir, pr) {
-  const d = Math.round(pr * VW);
-  if (dir === 'up') return { fx: 0, fy: -d, tx: 0, ty: VH - d };
-  if (dir === 'down') return { fx: 0, fy: d, tx: 0, ty: d - VH };
-  if (dir === 'left') return { fx: -d, fy: 0, tx: VW - d, ty: 0 };
-  return { fx: d, fy: 0, tx: d - VW, ty: 0 };
+  // The world slides opposite to the direction of travel, so the player
+  // appears to walk continuously out of one screen and into the next.
+  const dx = Math.round(pr * VW);
+  const dy = Math.round(pr * VH);
+  if (dir === 'up') return { fx: 0, fy: dy, tx: 0, ty: dy - VH };
+  if (dir === 'down') return { fx: 0, fy: -dy, tx: 0, ty: VH - dy };
+  if (dir === 'left') return { fx: dx, fy: 0, tx: dx - VW, ty: 0 };
+  return { fx: -dx, fy: 0, tx: VW - dx, ty: 0 };
 }
 
 /* ---------- player ---------- */
@@ -621,6 +637,18 @@ function updatePlay(dt) {
   const tiles = curTiles();
   if (!tiles) return;
 
+  // Big-map overlay freezes the world. M (or the MAP button) opens it;
+  // a/start/select close it. The map key is consumed-but-ignored while
+  // open so a held M cannot ping-pong the overlay.
+  if (G.mapOpen) {
+    INPUT.consume('map');
+    if (INPUT.consume('a') || INPUT.consume('start') || INPUT.consume('select')) {
+      G.mapOpen = false; AUDIO.sfx('confirm');
+    }
+    return;
+  }
+  if (INPUT.consume('map')) { G.mapOpen = true; AUDIO.sfx('confirm'); return; }
+
   if (INPUT.consume('start')) { G.state = 'pause'; G.pauseSel = 0; AUDIO.sfx('confirm'); return; }
 
   if (p.invT > 0) p.invT -= dt;
@@ -677,15 +705,19 @@ function updatePlay(dt) {
       }
     }
   }
-  if (INPUT.consume('b') && p.hasBoomerang && !p.boomer && p.atkT <= 0) {
-    p.boomId = (p.boomId || 0) + 1;
-    const v = DIRV[p.dir];
-    p.boomer = {
-      x: p.x + 2, y: p.y + 2, w: 8, h: 8,
-      vx: v[0] * 170, vy: v[1] * 170,
-      t: 0, ret: false, spin: 0, id: p.boomId,
-    };
-    AUDIO.sfx('throwb');
+  if (INPUT.consume('b')) {
+    if (!p.hasBoomerang) {
+      showMsg('FIND THE BOOMERANG CHEST FIRST!', 2.2);
+    } else if (!p.boomer && p.atkT <= 0) {
+      p.boomId = (p.boomId || 0) + 1;
+      const v = DIRV[p.dir];
+      p.boomer = {
+        x: p.x + 2, y: p.y + 2, w: 8, h: 8,
+        vx: v[0] * 170, vy: v[1] * 170,
+        t: 0, ret: false, spin: 0, id: p.boomId,
+      };
+      AUDIO.sfx('throwb');
+    }
   }
 
   /* --- sword hits --- */
@@ -841,19 +873,21 @@ function updateTitle(dt) {
 function updateDialogue(dt) {
   const d = G.dlg;
   if (!d) { G.state = 'play'; return; }
-  const line = d.lines[d.i];
+  const page = d.pages[d.i];
+  let total = 0;
+  for (const l of page) total += l.length;
   if (!d.done) {
     d.char += dt * 32;
     const whole = Math.floor(d.char);
     if (whole !== d.lastWhole) {
       d.lastWhole = whole;
-      if (whole % 3 === 0 && whole < line.length) AUDIO.sfx('text');
+      if (whole % 3 === 0 && whole < total) AUDIO.sfx('text');
     }
-    if (d.char >= line.length) { d.char = line.length; d.done = true; }
+    if (d.char >= total) { d.char = total; d.done = true; }
   }
   if (INPUT.consume('a') || INPUT.consume('start')) {
-    if (!d.done) { d.char = line.length; d.done = true; }
-    else if (d.i < d.lines.length - 1) {
+    if (!d.done) { d.char = total; d.done = true; }
+    else if (d.i < d.pages.length - 1) {
       d.i++; d.char = 0; d.done = false; d.lastWhole = -1;
       AUDIO.sfx('text');
     } else { G.dlg = null; G.state = 'play'; }
@@ -899,9 +933,15 @@ function updateVictory(dt) {
 
 /* ---------- pause ---------- */
 function updatePause(dt) {
+  if (G.controlsOpen) {
+    if (INPUT.consume('select') || INPUT.consume('a') || INPUT.consume('start')) {
+      G.controlsOpen = false; AUDIO.sfx('select');
+    }
+    return;
+  }
   if (INPUT.consume('select')) { G.state = 'play'; return; }
-  if (INPUT.consume('up')) { G.pauseSel = (G.pauseSel + 3) % 4; AUDIO.sfx('select'); }
-  if (INPUT.consume('down')) { G.pauseSel = (G.pauseSel + 1) % 4; AUDIO.sfx('select'); }
+  if (INPUT.consume('up')) { G.pauseSel = (G.pauseSel + 5) % 6; AUDIO.sfx('select'); }
+  if (INPUT.consume('down')) { G.pauseSel = (G.pauseSel + 1) % 6; AUDIO.sfx('select'); }
   if (INPUT.consume('a') || INPUT.consume('start')) {
     if (G.pauseSel === 0) {
       G.state = 'play';
@@ -909,6 +949,10 @@ function updatePause(dt) {
       save.sound = !save.sound; AUDIO.setEnabled(save.sound); writeSave(); AUDIO.sfx('confirm');
     } else if (G.pauseSel === 2) {
       save.music = !save.music; AUDIO.setMusic(save.music); writeSave(); AUDIO.sfx('confirm');
+    } else if (G.pauseSel === 3) {
+      G.state = 'play'; G.mapOpen = true; AUDIO.sfx('confirm');
+    } else if (G.pauseSel === 4) {
+      G.controlsOpen = true; AUDIO.sfx('confirm');
     } else {
       quitToTitle();
     }
@@ -997,6 +1041,19 @@ function wrapText(str, x, y, maxW, lh, col) {
   }
   if (line) { ctx.fillStyle = col; ctx.fillText(line, x, yy); }
 }
+function wrapToLines(str, maxW) {
+  ctx.font = '8px "Press Start 2P", monospace';
+  const words = String(str).split(' ');
+  const out = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { out.push(line); line = w; }
+    else line = test;
+  }
+  if (line) out.push(line);
+  return out;
+}
 
 function render() {
   ctx.imageSmoothingEnabled = false;
@@ -1080,7 +1137,13 @@ function renderEntities() {
     if (b.state === 'spawn') {
       ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(G.tick * 10));
     }
-    ctx.drawImage(ENT.bossSprite(b), b.x - 4, b.y - 4 + HUD);
+    let bx = b.x - 4, by = b.y - 4 + HUD;
+    if (b.state === 'wind') {
+      // charge telegraph: shudder in place with a "!" so it can be dodged
+      bx += ((G.tick * 2 | 0) % 2) ? 1 : -1;
+      text('!', b.x + 6, b.y - 8 + HUD, '#ff5555', 8, 'center');
+    }
+    ctx.drawImage(ENT.bossSprite(b), bx, by);
     ctx.globalAlpha = 1;
   }
   for (const pr of G.projs) {
@@ -1155,6 +1218,7 @@ function renderHUD() {
 
 function renderOverlays() {
   if (G.msg) renderMsg();
+  if (G.mapOpen) renderMap();
   if (G.state === 'dialogue') renderDialogue();
   else if (G.state === 'itemget') renderItemGet();
   else if (G.state === 'dead') renderDead();
@@ -1185,13 +1249,21 @@ function renderMsg() {
 function renderDialogue() {
   const d = G.dlg;
   if (!d) return;
-  const x = 8, y = VH + HUD - 76, w = VW - 16, h = 68;
+  const x = 8, w = VW - 16, h = 76, y = VH + HUD - 6 - h;
   box(x, y, w, h);
   text(d.name.toUpperCase(), x + 10, y + 16, '#ffd23e', 8);
-  const line = d.lines[d.i].slice(0, Math.floor(d.char));
-  wrapText(line, x + 10, y + 32, w - 20, 12, '#fff');
+  const page = d.pages[d.i];
+  const revealed = Math.floor(d.char);
+  let off = 0, yy = y + 30;
+  ctx.font = '8px "Press Start 2P", monospace';
+  ctx.fillStyle = '#fff';
+  for (const line of page) {
+    if (revealed > off) ctx.fillText(line.slice(0, revealed - off), x + 10, yy);
+    off += line.length;
+    yy += 12;
+  }
   if (d.done && ((G.tick * 2) | 0) % 2 === 0) {
-    text('\u25BC', x + w - 14, y + h - 10, '#ffd23e', 8);
+    text('\u25BC', x + w - 14, y + 66, '#ffd23e', 8);
   }
 }
 
@@ -1243,18 +1315,133 @@ function renderVictory() {
 function renderPause() {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, VW, VH + HUD);
-  const w = 220, x = (VW - w) / 2, y = VH / 2 - 44;
-  box(x, y, w, 96);
-  text('QUEST', VW / 2, y + 20, '#ffd23e', 8, 'center');
+  const w = 240, x = (VW - w) / 2, y = VH / 2 - 66;
+  if (G.controlsOpen) {
+    box(x, y, w, 132);
+    text('CONTROLS', VW / 2, y + 18, '#ffd23e', 8, 'center');
+    const rows = [
+      'MOVE: ARROWS OR DPAD',
+      'SWORD: X, SPACE, OR A',
+      'BOOMERANG: Z OR B',
+      'MAP: M KEY OR MAP BUTTON',
+      'PAUSE: ENTER OR START',
+      'BACK: S, ESC, OR SELECT',
+    ];
+    for (let i = 0; i < rows.length; i++) {
+      text(rows[i], x + 18, y + 40 + i * 14, '#ccd', 8);
+    }
+    text('PRESS A TO GO BACK', VW / 2, y + 124, '#889', 8, 'center');
+    return;
+  }
+  box(x, y, w, 132);
+  text('QUEST', VW / 2, y + 18, '#ffd23e', 8, 'center');
   const opts = ['RESUME',
     'SOUND: ' + (save.sound ? 'ON' : 'OFF'),
     'MUSIC: ' + (save.music ? 'ON' : 'OFF'),
+    'MAP',
+    'CONTROLS',
     'QUIT TO TITLE'];
   for (let i = 0; i < opts.length; i++) {
-    const yy = y + 40 + i * 14;
+    const yy = y + 38 + i * 14;
     if (i === G.pauseSel) text('\u25B8', x + 22, yy, '#ffd23e', 8);
     text(opts[i], x + 36, yy, i === G.pauseSel ? '#fff' : '#aab', 8);
   }
+}
+
+/* ---------- big map overlay ---------- */
+const MINI_COL = {};
+MINI_COL[TILES.GRASS] = '#3a6b2e'; MINI_COL[TILES.FLOWER] = '#4a7d3e';
+MINI_COL[TILES.PATH] = '#b89a5e'; MINI_COL[TILES.WATER] = '#2a5fd0';
+MINI_COL[TILES.BRIDGE] = '#8a5a2b'; MINI_COL[TILES.TREE] = '#1d4a1d';
+MINI_COL[TILES.BUSH] = '#2d5e2d'; MINI_COL[TILES.ROCK] = '#6b6b75';
+MINI_COL[TILES.WALL] = '#7a4a22'; MINI_COL[TILES.WALL2] = '#8a5a2b';
+MINI_COL[TILES.DOOR] = '#d8c8a0'; MINI_COL[TILES.DOORC] = '#d8c8a0';
+MINI_COL[TILES.SAND] = '#c8b47a'; MINI_COL[TILES.ROAD] = '#8b8f96';
+let MINIMAP = null;
+function buildMiniMap() {
+  const c = document.createElement('canvas');
+  c.width = 240; c.height = 130;   // 6x5 screens at 2px per tile
+  const g = c.getContext('2d');
+  for (let sy = 0; sy < 5; sy++) {
+    for (let sx = 0; sx < 6; sx++) {
+      const ox = sx * 40, oy = sy * 26;
+      g.fillStyle = '#3a6b2e';
+      g.fillRect(ox, oy, 40, 26);
+      const tiles = OW_GRIDS[screenKey(sx, sy)];
+      if (!tiles) continue;
+      for (let ty = 0; ty < 13; ty++) {
+        for (let tx = 0; tx < 20; tx++) {
+          g.fillStyle = MINI_COL[tiles[ty][tx]] || '#3a6b2e';
+          g.fillRect(ox + tx * 2, oy + ty * 2, 2, 2);
+        }
+      }
+    }
+  }
+  return c;
+}
+const MAP_MARKS = [
+  { sx: 1, sy: 1, ch: 'S' }, { sx: 1, sy: 3, ch: 'F' },
+  { sx: 2, sy: 2, ch: 'T' }, { sx: 3, sy: 2, ch: 'C' },
+];
+
+function renderMap() {
+  ctx.fillStyle = 'rgba(0,0,0,0.88)';
+  ctx.fillRect(0, 0, VW, VH + HUD);
+  if (save.map === 'ow') {
+    text('MAP OF NOHO', VW / 2, 34, '#ffd23e', 8, 'center');
+    if (!MINIMAP) MINIMAP = buildMiniMap();
+    const mx = (VW - 240) / 2, my = 50;
+    ctx.drawImage(MINIMAP, mx, my);
+    ctx.strokeStyle = '#445';
+    ctx.strokeRect(mx - 1, my - 1, 242, 132);
+    for (const m of MAP_MARKS) {
+      text(m.ch, mx + m.sx * 40 + 33, my + m.sy * 26 + 22, '#ffd23e', 8);
+    }
+    // current screen highlight + player dot
+    const cx0 = mx + save.sx * 40, cy0 = my + save.sy * 26;
+    if (((G.tick * 4) | 0) % 2 === 0) {
+      ctx.strokeStyle = '#fff';
+      ctx.strokeRect(cx0 + 0.5, cy0 + 0.5, 39, 25);
+    }
+    if (G.p) {
+      const px = cx0 + 2 + Math.round(G.p.x / 16) * 2;
+      const py = cy0 + 2 + Math.round(G.p.y / 16) * 2;
+      ctx.fillStyle = ((G.tick * 6) | 0) % 2 === 0 ? '#fff' : '#ffd23e';
+      ctx.fillRect(px - 1, py - 1, 4, 4);
+    }
+    text('S:SMITH F:FORBES T:THORNE C:CITY HALL', VW / 2, my + 150, '#9ad1ff', 8, 'center');
+  } else {
+    const D = DUNGEONS[save.dun];
+    text(D.name + ' - MAP', VW / 2, 34, '#ffd23e', 8, 'center');
+    const cityhall = save.dun === 'cityhall';
+    const grid = cityhall
+      ? { foyer: { x: 0, y: 0 }, arena: { x: 1, y: 0 } }
+      : { A: { x: 0, y: 1 }, B: { x: 1, y: 1 }, C: { x: 0, y: 0 }, D: { x: 1, y: 0 } };
+    const labels = cityhall
+      ? { foyer: 'FOYER', arena: 'CHAMBER' }
+      : { A: 'A', B: 'B', C: 'C', D: 'D' };
+    const bossRoom = cityhall ? 'arena' : 'D';
+    const cw = 100, ch = 60;
+    const gx = (VW - cw * 2) / 2, gy = 56;
+    for (const r in grid) {
+      const cc = grid[r];
+      const x0 = gx + cc.x * cw, y0 = gy + cc.y * ch;
+      const cur = save.room === r;
+      ctx.fillStyle = cur ? '#2a3a5a' : '#131a2b';
+      ctx.fillRect(x0 + 3, y0 + 3, cw - 6, ch - 6);
+      ctx.strokeStyle = cur ? '#ffd23e' : '#3a4560';
+      ctx.strokeRect(x0 + 3.5, y0 + 3.5, cw - 7, ch - 7);
+      text(labels[r], x0 + cw / 2, y0 + ch / 2 + 8, cur ? '#fff' : '#889', 8, 'center');
+      if (r === bossRoom) text('!', x0 + cw - 14, y0 + 18, '#ff5555', 8, 'center');
+      if (cur && G.p) {
+        const px = x0 + 3 + Math.round((G.p.x / 320) * (cw - 6));
+        const py = y0 + 3 + Math.round((G.p.y / 208) * (ch - 6));
+        ctx.fillStyle = ((G.tick * 6) | 0) % 2 === 0 ? '#fff' : '#ffd23e';
+        ctx.fillRect(px - 1, py - 1, 4, 4);
+      }
+    }
+  }
+  text('A: CLOSE', VW / 2, VH + HUD - 10, '#889', 8, 'center');
 }
 
 function renderTitle() {
@@ -1280,11 +1467,13 @@ function renderTitle() {
   }
   const cx = VW / 2;
   text('THE LEGEND OF', cx, 58, '#fff', 8, 'center');
+  ctx.textAlign = 'center';
   ctx.font = '24px "Press Start 2P", monospace';
   ctx.fillStyle = '#8a5a2b';
-  ctx.fillText('NOHO', cx + 2, 96 + 2);
+  ctx.fillText('NOHO', cx + 2, 98);
   ctx.fillStyle = '#ffd23e';
-  ctx.fillText('NOHO', cx - 1, 96 - 1);
+  ctx.fillText('NOHO', cx, 96);
+  ctx.textAlign = 'left';
   ctx.font = '8px "Press Start 2P", monospace';
   text('a downtown adventure', cx, 116, '#9ad1ff', 8, 'center');
   const opts = G.hasSave ? ['NEW GAME', 'CONTINUE'] : ['NEW GAME'];
@@ -1294,7 +1483,10 @@ function renderTitle() {
     text(opts[i], cx - 40, yy, i === G.menuSel ? '#fff' : '#889', 8);
   }
   if ((G.tick * 2 | 0) % 2 === 0) text('PRESS START', cx, 196, '#fff', 8, 'center');
-  text('ARROWS MOVE  X:ACT  Z:BOOMERANG', cx, VH + HUD - 6, '#556', 8, 'center');
+  ctx.fillStyle = 'rgba(5,7,15,0.82)';
+  ctx.fillRect(0, VH + HUD - 26, VW, 26);
+  text('MOVE: ARROWS OR DPAD   SWORD: X OR A', cx, VH + HUD - 16, '#9ab', 8, 'center');
+  text('BOOMERANG: Z OR B   MAP: M OR MAP BTN', cx, VH + HUD - 5, '#9ab', 8, 'center');
 }
 
 /* ---------- bindings ---------- */

@@ -9,7 +9,7 @@ ctx.imageSmoothingEnabled = false;
 
 // splash art reused as the title-screen backdrop (also precached by sw.js)
 const SPLASH = new Image();
-SPLASH.src = 'title-screen.jpeg?v=20261206g';
+SPLASH.src = 'title-screen.jpeg?v=20261206h';
 
 /* ---------- scaling ---------- */
 let SCALE = 2;
@@ -1539,9 +1539,6 @@ function renderTitle() {
     ctx.drawImage(SPLASH, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, VW, th);
   }
   const cx = VW / 2;
-  // scrim so the menu stays readable over the artwork
-  ctx.fillStyle = 'rgba(5,7,15,0.55)';
-  ctx.fillRect(0, 128, VW, 88);
   const opts = G.hasSave ? ['NEW GAME', 'CONTINUE'] : ['NEW GAME'];
   for (let i = 0; i < opts.length; i++) {
     const yy = 150 + i * 16;
